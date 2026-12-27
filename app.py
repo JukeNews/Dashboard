@@ -27,6 +27,7 @@ def load_data(root=ROOT):
         raise ValueError(f'Dataset is missing required columns: {", ".join(sorted(missing))}')
     if data.empty:
         raise ValueError('Dataset contains no vehicle records.')
+    data['type'] = data['type'].astype('string').str.strip().replace('', pd.NA).fillna('Sin especificar')
     return data
 
 def histogram(data):
@@ -56,7 +57,7 @@ def main():
     except ValueError as exc:
         st.error(f'No se pudo cargar el conjunto de datos: {exc}')
         st.stop()
-    options = sorted(car_data['type'].dropna().unique())
+    options = sorted(car_data['type'].unique())
     selected = st.sidebar.multiselect('Tipo de vehículo', options, default=options)
     filtered = car_data[car_data['type'].isin(selected)]
 
