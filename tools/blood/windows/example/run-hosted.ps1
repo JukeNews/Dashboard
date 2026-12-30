@@ -31,14 +31,21 @@ foreach ($Line in $Lines) {
   }
 }
 if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') { throw 'Wrong SDK target architecture' }
-$Clang = Get-Command clang.exe -CommandType Application -ErrorAction Stop
-Get-Command lld-link.exe -CommandType Application -ErrorAction Stop | Out-Null
-$env:BLOOD_CC = $Clang.Source
-$Python = Get-Command python.exe -CommandType Application -ErrorAction Stop
-& $Python.Source -c 'import sys; assert sys.version_info >= (3,11)'
-if ($LASTEXITCODE -ne 0) { throw 'Python 3.11+ required' }
+$Clang = Get-Command clang.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+$ClangPath = (Get-Item -LiteralPath $Clang.Source -ErrorAction Stop).FullName
+$LlvmBin = Split-Path -Parent $ClangPath
+$LldPath = Join-Path $LlvmBin 'lld-link.exe'
+if (!(Test-Path -LiteralPath $LldPath -PathType Leaf)) { throw 'Matching LLVM lld-link.exe missing; HOLD' }
+$env:PATH = $LlvmBin + [IO.Path]::PathSeparator + $env:PATH
+$env:BLOOD_CC = $ClangPath
+# setup-python is authoritative; Get-Command python.exe can include the Windows Store alias.
+if (!$env:pythonLocation -or ![IO.Path]::IsPathFullyQualified($env:pythonLocation)) { throw 'Absolute setup-python location required; HOLD' }
+$PythonExe = Join-Path $env:pythonLocation 'python.exe'
+if (!(Test-Path -LiteralPath $PythonExe -PathType Leaf)) { throw 'Configured setup-python executable missing; HOLD' }
+& $PythonExe -I -S -c 'import struct,sys; assert sys.version_info[:2] == (3,12) and struct.calcsize("P") == 8'
+if ($LASTEXITCODE -ne 0) { throw 'Configured Python 3.12 x64 required; HOLD' }
 $Output = Join-Path $Scratch 'proof'
-& $Python.Source (Join-Path $Kit 'windows_gate.py') --profile $Profile --host $HostLabel --archive $Archive --out $Output
+& $PythonExe (Join-Path $Kit 'windows_gate.py') --profile $Profile --host $HostLabel --archive $Archive --out $Output
 $Status = $LASTEXITCODE
 $Receipt = Join-Path $Output 'receipt.json'
 # Public-runner review surface receives only the sanitized receipt, never executable or raw logs.

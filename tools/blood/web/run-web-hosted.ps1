@@ -18,7 +18,7 @@ if (Test-Path -LiteralPath $Scratch) { throw 'Use fresh private scratch' }
 # Refuse changed reviewed helper sources before the generic toolchain download/launch.
 $HelperPins = @{
   'windows/UPSTREAM-MIT.txt' = 'b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021'
-  'windows/example/run-hosted.ps1' = 'c80dee8fe07f9cca6f76030e22c14af4dac907734bdb6400bf055d6daf53789b'
+  'windows/example/run-hosted.ps1' = '2c84cd0f4549fe2b6eaf6db3167599968b207df75c379788908de82dc6c7dc3c'
   'windows/oracle.py' = '83ac24ca5707c01b046f84c32e767373f2335b7502d0935263a324185456e89e'
   'windows/pe_probe.py' = 'd7be789fff9b3d47cc5b3a2ec03e93c7d070e69f0137e1fa888ee918247dd953'
   'windows/pins-windows.json' = '0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a'
@@ -67,16 +67,23 @@ foreach ($Line in $Lines) {
   }
 }
 if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') { throw 'Wrong SDK target' }
-$Clang = Get-Command clang.exe -CommandType Application -ErrorAction Stop
-Get-Command lld-link.exe -CommandType Application -ErrorAction Stop | Out-Null
-$env:BLOOD_CC = $Clang.Source
-$Python = Get-Command python.exe -CommandType Application -ErrorAction Stop
-& $Python.Source -c 'import sys; assert sys.version_info >= (3,12)'
-if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 x64 required' }
+$Clang = Get-Command clang.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+$ClangPath = (Get-Item -LiteralPath $Clang.Source -ErrorAction Stop).FullName
+$LlvmBin = Split-Path -Parent $ClangPath
+$LldPath = Join-Path $LlvmBin 'lld-link.exe'
+if (!(Test-Path -LiteralPath $LldPath -PathType Leaf)) { throw 'Matching LLVM lld-link.exe missing; HOLD' }
+$env:PATH = $LlvmBin + [IO.Path]::PathSeparator + $env:PATH
+$env:BLOOD_CC = $ClangPath
+# setup-python is authoritative; Get-Command python.exe can include the Windows Store alias.
+if (!$env:pythonLocation -or ![IO.Path]::IsPathFullyQualified($env:pythonLocation)) { throw 'Absolute setup-python location required; HOLD' }
+$PythonExe = Join-Path $env:pythonLocation 'python.exe'
+if (!(Test-Path -LiteralPath $PythonExe -PathType Leaf)) { throw 'Configured setup-python executable missing; HOLD' }
+& $PythonExe -I -S -c 'import struct,sys; assert sys.version_info[:2] == (3,12) and struct.calcsize("P") == 8'
+if ($LASTEXITCODE -ne 0) { throw 'Configured Python 3.12 x64 required; HOLD' }
 $Output = Join-Path $Scratch 'web-product'
 $Argv = @((Join-Path $PSScriptRoot 'run_web_windows.py'), '--kind',$Kind,'--version',$Version,'--host',$HostLabel,'--checkout',$Checkout,'--foundation',$Kit,'--shared',$Shared,'--generic-proof',$Proof,'--archive',$Archive,'--out',$Output)
 if ($RegressionOnly) { $Argv += '--regression-only' }
-& $Python.Source @Argv
+& $PythonExe @Argv
 $Status = $LASTEXITCODE
 $Receipt = Join-Path $Output 'receipt.json'
 if ($env:GITHUB_STEP_SUMMARY -and (Test-Path -LiteralPath $Receipt)) {
