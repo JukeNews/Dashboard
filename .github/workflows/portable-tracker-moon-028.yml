@@ -1,0 +1,44 @@
+name: Portable .28 Tracker Moon CLI package (temporary, never deployed)
+"on":
+  push:
+    branches: ["verify/tracker-moon-windows"]
+    paths: [".github/workflows/portable-tracker-moon-028.yml", "portable-rc/**"]
+permissions:
+  contents: read
+env:
+  VALIDATED_TRACKER_TREE: "05afd40148809081af75a2a7d4edc94be1f06ee3"
+jobs:
+  package-windows-x64:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Preserve reviewed bytes
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Verify unchanged full Tracker tree and actual control
+        run: python tracker-validation/stage.py
+      - name: Execute the exact green .28 checkout and all observed native tests
+        shell: pwsh
+        run: |
+          $product = Join-Path $env:RUNNER_TEMP 'blood-tracker-source'
+          $entry = Join-Path $product 'tools\blood\web\run-web-hosted.ps1'
+          $scratch = Join-Path $env:RUNNER_TEMP 'blood-moon-028-rc-job'
+          & pwsh -NoProfile -File $entry -Kind tracker -Version 0.0.28 -RegressionOnly -HostLabel windows-2025 -Scratch $scratch -Checkout $product
+          exit $LASTEXITCODE
+      - name: Bind the qualified executable to a portable ZIP and retest the renamed extracted program
+        run: python -I -B portable-rc/package.py
+      - name: Retain only the verified public candidate and checksums for 7 days
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Tracker-Moon-CLI-Blood-0.0.28-Windows-x64-RC
+          path: ${{ runner.temp }}/tracker-moon-deliverable/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
