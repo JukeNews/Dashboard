@@ -5,6 +5,7 @@ from pathlib import Path
 from cases import cases
 HERE=Path(__file__).resolve().parent
 PINS={
+ '0.0.28':('6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b','988ce52183d0709b86602a9cc49d8a83282b25a636c196c384806868568cba10','ace2885b0a9b4dac4965fd630314dc88b2fa9e2ca54989e799b5819ca19b63f0'),
  '0.0.23':('22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a','94a976eface5c6d2aa6e47ecc67791e0efbd041c6cc01b56c430428855e3d654','a03bbe161e9e86bcfdc99735ba41288688cd59157e6ce8d5674aa0b778cb42c4'),
  '0.0.24':('e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94','d3a0e24a5fc91c127fc4adf8ea4be7aa233795ffec217e6ed886522de62c35c9','c0bc4ffe12d0f35a75593698d27ba019e9cdd734e83c91730176a8013232cbe3'),
 }
@@ -43,6 +44,7 @@ def main():
                 return q.stdout
             version=cmd([B,'--version'],w).decode().strip()
             require(version.startswith('blood '+a.version),'actual compiler version differs')
+            if a.version=='0.0.28':require(version=='blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)','wrong .28 vintage')
             cc=env.get('BLOOD_CC') or shutil.which('clang',path=env.get('PATH'))
             require(cc is not None,'Clang missing')
             cv=cmd([cc,'--version'],w).decode()

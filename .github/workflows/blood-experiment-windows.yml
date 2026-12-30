@@ -20,6 +20,12 @@ jobs:
           - runner: windows-11-arm
             version: "0.0.24"
             regression: "false"
+          - runner: windows-2025
+            version: "0.0.28"
+            regression: "true"
+          - runner: windows-11-arm
+            version: "0.0.28"
+            regression: "true"
     steps:
       - name: Preserve exact source bytes on disposable runner
         shell: pwsh

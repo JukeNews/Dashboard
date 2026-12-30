@@ -14,6 +14,8 @@ jobs:
         include:
           - version: "0.0.24"
             profile: primary
+          - version: "0.0.28"
+            profile: regression-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -38,6 +40,7 @@ jobs:
           case "$BLOOD_VERSION" in
             0.0.23) pin=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a ;;
             0.0.24) pin=e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94 ;;
+            0.0.28) pin=6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b ;;
             *) exit 2 ;;
           esac
           stage="$(mktemp -d)"

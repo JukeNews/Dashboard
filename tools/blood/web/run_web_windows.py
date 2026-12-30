@@ -7,11 +7,11 @@ import argparse,hashlib,json,os,re,shutil,subprocess,sys,zipfile
 from pathlib import Path,PurePosixPath
 X64=0x8664;ARM64=0xAA64
 HOSTS={'windows-2025':X64,'windows-11-arm':ARM64}
-GENERIC={'0.0.23':('tagged-023-baseline','xeno-r1-023'),'0.0.24':('new-024-candidate','genome-oracle-024')}
-PROFILES_SHA='86df2b1a4af427b692e03a3917eed24b3b214d67fa01196f3ac2f2f9ddddcaa9'
-R3_SHA='d0d48c5ca39a2f46d6036e7d4b2f1fd26d2e275e847342aaf15aee0b579170c2'
+GENERIC={'0.0.23':('tagged-023-baseline','xeno-r1-023'),'0.0.24':('new-024-candidate','genome-oracle-024'),'0.0.28':('migration-028',None)}
+PROFILES_SHA='26a155225a31b36a5474aa54d71ed904df630d26f8bec1da6bc34e9ae3339d01'
+R3_SHA='929cbd30575c4f614d1603ffd8a77634663ef89547fc7d7e92a8e58cb55031d5'
 STDIN_SHA='1db0544d525df2062f84e1e84fe0b580588a1b22720738af5395be6ca3149aae'
-R5_PINS={'run_windows_component.py':'0e2511e439790b0a81ff9b2d01459a80ca8e56491b90491b6857651780fee5c8','windows_component_gate.py':'30ac7cd875f71f25acf3abab19710df4920975d9c47a381c7bf12fc9d8dbc3d9','windows_component_hooks.py':'f77fd8a60ffec95d46b12069e6adf142b1f194fdff3ffc9bf5b91ee842475bad','pack_source.py':'e6f3c17dfd8d899b8ae87784994bb8a56481e91931d238a3a263628f1548854a','source_profiles.json':'0bd97c0b6c9a8c257ff907039a2ea5fa23527b3ce0b8638ac89678a5cd9f73b7'}
+R5_PINS={'run_windows_component.py':'787b15ec6c5ade58165b4570c18db1a1eeb9600f25176a1c5d94ab0cf3a15dca','windows_component_gate.py':'30ac7cd875f71f25acf3abab19710df4920975d9c47a381c7bf12fc9d8dbc3d9','windows_component_hooks.py':'f77fd8a60ffec95d46b12069e6adf142b1f194fdff3ffc9bf5b91ee842475bad','pack_source.py':'e6f3c17dfd8d899b8ae87784994bb8a56481e91931d238a3a263628f1548854a','source_profiles.json':'0bd97c0b6c9a8c257ff907039a2ea5fa23527b3ce0b8638ac89678a5cd9f73b7'}
 HERE=Path(__file__).resolve().parent
 def need(ok,msg):
     if not ok:raise ValueError(msg)
@@ -37,7 +37,7 @@ def load_helpers(shared,kit,kind):
 def profile_for(kind,version,regression):
     raw=(HERE/'web_source_profiles.json').read_bytes();need(sha(raw)==PROFILES_SHA,'web profile pin differs');source=json.loads(raw)
     p=source[kind]
-    need(version in p['versions'] and regression is (kind=='tracker' and version=='0.0.24'),'compiler profile mismatch')
+    need(version in p['versions'] and regression is (version=='0.0.28' or kind=='tracker' and version=='0.0.24'),'compiler profile mismatch')
     return p
 def tracked_file(root,rel,digest):
     a=PurePosixPath(rel)
@@ -180,7 +180,12 @@ def run(a,report,save):
     stage=gate.verified_module(kit/'stage_archive.py',r5.STAGE_SHA,'web_stage')
     lock=json.loads((kit/'pins-windows.json').read_bytes())['versions'][a.version]
     csha=lock['exe']['bin/blood.exe']['sha256'];fixture_raw=(generic/'receipt.json').read_bytes();fixture=json.loads(fixture_raw)
-    r5.check_fixture(fixture,GENERIC[a.version][1],a.host,lock)
+    if a.version=='0.0.28':
+        r5.check_fixture_locked(fixture,a.version,GENERIC[a.version][0],host,a.host,lock)
+        need(fixture['cases'][2]['reported_version']=='blood 0.0.28 (#905363dd, store vintage #b6a0044a)','wrong observed Windows .28 compiler/store vintage')
+        print('Windows migration: '+fixture['cases'][2]['reported_version'],flush=True)
+    else:
+        r5.check_fixture(fixture,GENERIC[a.version][1],a.host,lock)
     cc=os.environ.get('BLOOD_CC') or shutil.which('clang.exe');lld=shutil.which('lld-link.exe')
     need(os.environ.get('VSCMD_ARG_TGT_ARCH')=='x64' and cc and lld,'reviewed x64 SDK/Clang/LLD absent')
     fixture_hashes={n:file_sha(generic/('pair-'+n.removeprefix('execute-')+'.exe')) for n in ('execute-dev','execute-release-opt0','execute-release')}

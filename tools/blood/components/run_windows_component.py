@@ -12,7 +12,7 @@ HERE=Path(__file__).resolve().parent
 X64,ARM64=gate.X64,gate.ARM64
 HOSTS={'windows-2025':X64,'windows-11-arm':ARM64}
 PROFILES_FIXTURE={'xeno-r1-023':'tagged-023-baseline','genome-oracle-024':'new-024-candidate'}
-PINS_SHA='0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a'
+PINS_SHA='92de6c5c085ee6d875c32c394ed316d280b8a92028a27cf6490e831b6343a79c'
 STAGE_SHA='c75ba1f6cd11c2289af0c4dcf1ba6ad1ebe89a56c54ee340159e3ee6c7c69533'
 GENERIC_ORACLE='f79a30c211c71bdc07923e1d9babe6317f1b8ccd5d7057eba7458ab783b805e0'
 STOCK='ead4b1bdb1d367bf2908cf0499cc8bb891f864d47e3f192941acc3baefe675ad'
@@ -39,8 +39,10 @@ def require_architecture_integers(row):
          ('artifact_machine','host_machine','reported_process_machine')),'generic architecture must use exact integer fields')
 def check_fixture(r,profile,host_label,lock):
     host=HOSTS[host_label];version=PROFILES[profile]['compiler_pin']['version']
+    return check_fixture_locked(r,version,PROFILES_FIXTURE[profile],host,host_label,lock)
+def check_fixture_locked(r,version,fixture_profile,host,host_label,lock):
     q='experimental-windows-x64-fixture-'+('on-x64-host' if host==X64 else 'on-arm64-compatibility')
-    need(r['profile']==PROFILES_FIXTURE[profile] and r['requested_runner']==host_label and r['pinned_version']==version
+    need(r['profile']==fixture_profile and r['requested_runner']==host_label and r['pinned_version']==version
          and r['qualification']==q and r['native_arm64_qualified'] is False and r['oracle_sha256']==GENERIC_ORACLE,'generic fixture not qualified')
     need(r['source_sha256']==FIXTURE_SOURCE_PINS,'generic fixture source pins differ')
     rows=r['cases'];need(tuple(x['name'] for x in rows)==NAMES,'generic fixture stage census differs')

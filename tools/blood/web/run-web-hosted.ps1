@@ -1,40 +1,41 @@
 # Review-only Windows runner. No publish, upload, default ref or installer.
 param(
   [Parameter(Mandatory=$true)][ValidateSet('tracker','dashboard')][string]$Kind,
-  [Parameter(Mandatory=$true)][ValidateSet('0.0.23','0.0.24')][string]$Version,
+  [Parameter(Mandatory=$true)][ValidateSet('0.0.23','0.0.24','0.0.28')][string]$Version,
   [Parameter(Mandatory=$true)][ValidateSet('windows-2025','windows-11-arm')][string]$HostLabel,
   [Parameter(Mandatory=$true)][string]$Scratch,
   [Parameter(Mandatory=$true)][string]$Checkout,
   [switch]$RegressionOnly
 )
 $ErrorActionPreference = 'Stop'
-if ($Kind -eq 'dashboard' -and ($Version -ne '0.0.24' -or $RegressionOnly)) { throw 'Dashboard .24 primary only' }
-if ($Kind -eq 'tracker' -and (($Version -eq '0.0.24') -ne [bool]$RegressionOnly)) { throw 'Tracker .24 regression-only; preserve .23 primary' }
+if ($Version -eq '0.0.28' -and !$RegressionOnly) { throw 'Explicit .28 migration selector required' }
+if ($Version -ne '0.0.28' -and $Kind -eq 'dashboard' -and ($Version -ne '0.0.24' -or $RegressionOnly)) { throw 'Dashboard .24 primary only' }
+if ($Version -ne '0.0.28' -and $Kind -eq 'tracker' -and (($Version -eq '0.0.24') -ne [bool]$RegressionOnly)) { throw 'Tracker .24 regression-only; preserve .23 primary' }
 $Base = Split-Path -Parent $PSScriptRoot
 $Kit = Join-Path $Base 'windows'
 $Shared = Join-Path $Base 'components'
-$Profile = if ($Version -eq '0.0.23') { 'tagged-023-baseline' } else { 'new-024-candidate' }
+$Profile = if ($Version -eq '0.0.23') { 'tagged-023-baseline' } elseif ($Version -eq '0.0.28') { 'migration-028' } else { 'new-024-candidate' }
 if (Test-Path -LiteralPath $Scratch) { throw 'Use fresh private scratch' }
 # Refuse changed reviewed helper sources before the generic toolchain download/launch.
 $HelperPins = @{
   'windows/UPSTREAM-MIT.txt' = 'b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021'
-  'windows/example/run-hosted.ps1' = '2c84cd0f4549fe2b6eaf6db3167599968b207df75c379788908de82dc6c7dc3c'
+  'windows/example/run-hosted.ps1' = '7e4d78669e3adfbbb30c4af35a050eb5a37be8c2933503dd42d64eb2a6b1b828'
   'windows/oracle.py' = '83ac24ca5707c01b046f84c32e767373f2335b7502d0935263a324185456e89e'
   'windows/pe_probe.py' = 'd7be789fff9b3d47cc5b3a2ec03e93c7d070e69f0137e1fa888ee918247dd953'
-  'windows/pins-windows.json' = '0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a'
+  'windows/pins-windows.json' = '92de6c5c085ee6d875c32c394ed316d280b8a92028a27cf6490e831b6343a79c'
   'windows/source/main.blood' = '31df6f196d6970a090e615985ad39e8c14d481df32aef06b387fc89d091929c6'
   'windows/source/package.blood' = '13046fdb93d1eeb4d29a362445b2c40aae987d219a5d427c0caad7f15fddf4e2'
   'windows/stage_archive.py' = 'c75ba1f6cd11c2289af0c4dcf1ba6ad1ebe89a56c54ee340159e3ee6c7c69533'
   'windows/win_observe.py' = '6fae5cfa6be645d4a861e4e8e0f5facfab04aa3e162d0222633b0d3d3ce28bbc'
   'windows/windows_gate.py' = 'b37590d0563714ea515fad3a7afd0d536c5955e5c53495d6a89dc787becbec76'
   'components/pack_source.py' = 'e6f3c17dfd8d899b8ae87784994bb8a56481e91931d238a3a263628f1548854a'
-  'components/run_windows_component.py' = '0e2511e439790b0a81ff9b2d01459a80ca8e56491b90491b6857651780fee5c8'
+  'components/run_windows_component.py' = '787b15ec6c5ade58165b4570c18db1a1eeb9600f25176a1c5d94ab0cf3a15dca'
   'components/source_profiles.json' = '0bd97c0b6c9a8c257ff907039a2ea5fa23527b3ce0b8638ac89678a5cd9f73b7'
   'components/windows_component_gate.py' = '30ac7cd875f71f25acf3abab19710df4920975d9c47a381c7bf12fc9d8dbc3d9'
   'components/windows_component_hooks.py' = 'f77fd8a60ffec95d46b12069e6adf142b1f194fdff3ffc9bf5b91ee842475bad'
-  'web/run_web_windows.py' = '8793193cf6cda3f9c9b44d84842e8289541eb9b0ae1350cc0cbef19cca199972'
-  'web/web_source_profiles.json' = '86df2b1a4af427b692e03a3917eed24b3b214d67fa01196f3ac2f2f9ddddcaa9'
-  'web/project_windows_smoke.py' = 'd0d48c5ca39a2f46d6036e7d4b2f1fd26d2e275e847342aaf15aee0b579170c2'
+  'web/run_web_windows.py' = 'cb623b1155dfe6e2d8d8ca11d349fc8dedba8fc6023aecb0c005113aa78ed66a'
+  'web/web_source_profiles.json' = '26a155225a31b36a5474aa54d71ed904df630d26f8bec1da6bc34e9ae3339d01'
+  'web/project_windows_smoke.py' = '929cbd30575c4f614d1603ffd8a77634663ef89547fc7d7e92a8e58cb55031d5'
 }
 if ($Kind -eq 'dashboard') { $HelperPins['web/win_observe-stdin-proposed.py'] = '1db0544d525df2062f84e1e84fe0b580588a1b22720738af5395be6ca3149aae'; }
 foreach ($Rel in $HelperPins.Keys) {

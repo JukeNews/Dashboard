@@ -5,7 +5,9 @@
   "tests": 3,
   "native_case_count": 690,
   "primary_version": "0.0.24",
-  "regression_only": [],
+  "regression_only": [
+    "0.0.28"
+  ],
   "pins": {
     "blood/dashboard_csv/README.md": "8c1f30739920ee83d9017731edda6145034c4931f6058abb6fe5b0d4ff8efad8",
     "blood/dashboard_csv/checker/lib.blood": "dd7ceb5776c9a8b15b96dbbf25a4a0684d96ec983914724f7dccb3615a3c2583",
@@ -23,7 +25,7 @@
     "blood/dashboard_csv/workspace.blood": "ad74c002495ff6f47b22dc777fa498a4f8bac4d49c2e87fedf8f72672c77d8b9",
     "blood/qa/dashboard_csv/UPSTREAM-MIT.txt": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
     "blood/qa/dashboard_csv/cases.py": "83b8c5b9bcb1dfe30a0c556a29629499a4a9d6218c91d95285bee8186c63df15",
-    "blood/qa/dashboard_csv/ci_native.py": "85986ac3a8075de14020b341cdac81bb4539d5ea0af01d11df39e2b63f9ffcbb",
+    "blood/qa/dashboard_csv/ci_native.py": "64c99857cc80ccaaa33986d0ed0e230570c40eaaa9ac47edfd5d15920b500cd5",
     "blood/qa/dashboard_csv/compiler-canary/expected.txt": "f79a30c211c71bdc07923e1d9babe6317f1b8ccd5d7057eba7458ab783b805e0",
     "blood/qa/dashboard_csv/compiler-canary/main.blood": "31df6f196d6970a090e615985ad39e8c14d481df32aef06b387fc89d091929c6",
     "blood/qa/dashboard_csv/compiler-canary/package.blood": "13046fdb93d1eeb4d29a362445b2c40aae987d219a5d427c0caad7f15fddf4e2",

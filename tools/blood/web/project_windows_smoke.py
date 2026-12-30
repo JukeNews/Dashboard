@@ -11,7 +11,7 @@ FOUNDATION_SOURCE_PINS={'pe_probe.py': 'd7be789fff9b3d47cc5b3a2ec03e93c7d070e69f
 STDIN_EXTENSION_SHA256='1db0544d525df2062f84e1e84fe0b580588a1b22720738af5395be6ca3149aae'
 PINS={
     "manifest_sha256":"c652f08d6f07485ad6c4a3f380eacbaf4c54e6521dbdb1437f5e387b9d510237",
-    "windows_pins_sha256":"0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a",
+    "windows_pins_sha256":"92de6c5c085ee6d875c32c394ed316d280b8a92028a27cf6490e831b6343a79c",
     "project_zip_sha256":"9a4b5bb6b3188d737ce769f27429d90fb8e5fde97c8b03c7a93efc22f96cab9a",
 }
 def sha_bytes(b):return hashlib.sha256(b).hexdigest()
@@ -24,6 +24,9 @@ def normalize(b):
     return b.replace(b'\r\n',b'\n')
 def expected_profile(kind,version,regression=False):
     fail_if(kind not in ('tracker','dashboard'),'unsupported project')
+    if version=='0.0.28':
+        fail_if(not regression,'Explicit .28 migration selector required')
+        return 'migration-028'
     if kind=='dashboard':
         fail_if(version!='0.0.24' or regression,'Dashboard candidate requires .24')
         return 'new-024-candidate'
