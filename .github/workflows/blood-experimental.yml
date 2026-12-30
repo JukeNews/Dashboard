@@ -1,0 +1,54 @@
+name: Blood experimental native gate
+"on":
+  push:
+    branches: ["blood/dashboard-csv-preflight"]
+permissions:
+  contents: read
+jobs:
+  native-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "0.0.24"
+            profile: primary
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Provision signed distro toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-19 lld-19
+          clang-19 --version
+      - name: Verify official Blood archive and actual isolated native fixtures
+        shell: bash
+        env:
+          BLOOD_VERSION: ${{ matrix.version }}
+          BLOOD_PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          case "$BLOOD_VERSION" in
+            0.0.23) pin=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a ;;
+            0.0.24) pin=e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94 ;;
+            *) exit 2 ;;
+          esac
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          archive="$stage/blood.tar.gz"
+          curl --fail --silent --show-error --location "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/blood-$BLOOD_VERSION-linux-x86_64.tar.gz" --output "$archive"
+          printf '%s  %s\n' "$pin" "$archive" | sha256sum -c -
+          mkdir "$stage/compiler"
+          tar --extract --gzip --file "$archive" --directory "$stage/compiler" --no-same-owner
+          export PATH="/usr/lib/llvm-19/bin:$PATH"
+          export BLOOD_CC="/usr/lib/llvm-19/bin/clang"
+          args=()
+          if [ "$BLOOD_PROFILE" = regression-only ]; then args+=(--regression-only); fi
+          python "blood/qa/dashboard_csv/ci_native.py" --version "$BLOOD_VERSION" --archive "$archive" --compiler "$stage/compiler/blood" "${args[@]}"

@@ -1,0 +1,32 @@
+{
+  "kind": "dashboard",
+  "source": "blood/dashboard_csv",
+  "entry": "dashboard_csv.main",
+  "tests": 3,
+  "native_case_count": 690,
+  "primary_version": "0.0.24",
+  "regression_only": [],
+  "pins": {
+    "blood/dashboard_csv/README.md": "8c1f30739920ee83d9017731edda6145034c4931f6058abb6fe5b0d4ff8efad8",
+    "blood/dashboard_csv/checker/lib.blood": "dd7ceb5776c9a8b15b96dbbf25a4a0684d96ec983914724f7dccb3615a3c2583",
+    "blood/dashboard_csv/checker/main.blood": "ec67c3fbf6bc3085f796ed1a703c9eefa78d0b784c0a39e74fde3d7f30aba2b1",
+    "blood/dashboard_csv/checker/package.blood": "7a40e53011a74fb50d5dad2cb2bf035e1c8bb9bfc686a9c208f4f6fc6a0d5ac2",
+    "blood/dashboard_csv/vendor/csv/LICENSE": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+    "blood/dashboard_csv/vendor/csv/count.blood": "1e90ec907baf73c643b199f378d49ae553faf3adba0d4fc184f458f550499d59",
+    "blood/dashboard_csv/vendor/csv/csv.blood": "b86950f9ac89ffc368f481607ea2e11b8f5eeb4477b25ce0d19688e67f6372cf",
+    "blood/dashboard_csv/vendor/csv/escape.blood": "bf390faf0cfa50be2419655ca3a1201a338ae83aefb6f7d702a9b8ee28d00787",
+    "blood/dashboard_csv/vendor/csv/grammar.blood": "f04fe8cc29a060060f68908560cae19743c772abb8e7de9ecef58e7f36d4a039",
+    "blood/dashboard_csv/vendor/csv/mode.blood": "1d8308792bd745381f52e87c9cf79ca917fcbd89eaf1112694148fda31a19562",
+    "blood/dashboard_csv/vendor/csv/package.blood": "9c00ba950e370a67c54778a5f411f8c1cc107ce1d358e62156cdbb5165f2dd0a",
+    "blood/dashboard_csv/vendor/csv/simd.blood": "2120bc69df431cbadb52f80fecceaa74b6c38e75e4e07718fd6c222255e40a8c",
+    "blood/dashboard_csv/vendor/csv/stream.blood": "43403b479ed649404221511f7dd9c88b0949260c2983d2acfea6956f81285180",
+    "blood/dashboard_csv/workspace.blood": "ad74c002495ff6f47b22dc777fa498a4f8bac4d49c2e87fedf8f72672c77d8b9",
+    "blood/qa/dashboard_csv/UPSTREAM-MIT.txt": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+    "blood/qa/dashboard_csv/cases.py": "83b8c5b9bcb1dfe30a0c556a29629499a4a9d6218c91d95285bee8186c63df15",
+    "blood/qa/dashboard_csv/ci_native.py": "85986ac3a8075de14020b341cdac81bb4539d5ea0af01d11df39e2b63f9ffcbb",
+    "blood/qa/dashboard_csv/compiler-canary/expected.txt": "f79a30c211c71bdc07923e1d9babe6317f1b8ccd5d7057eba7458ab783b805e0",
+    "blood/qa/dashboard_csv/compiler-canary/main.blood": "31df6f196d6970a090e615985ad39e8c14d481df32aef06b387fc89d091929c6",
+    "blood/qa/dashboard_csv/compiler-canary/package.blood": "13046fdb93d1eeb4d29a362445b2c40aae987d219a5d427c0caad7f15fddf4e2",
+    "blood/qa/dashboard_csv/csv_fixtures.json": "4cc51388521f514b7ba10694750cab2a44a7cea05170c004cb41e370481eaf45"
+  }
+}

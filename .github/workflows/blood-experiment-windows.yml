@@ -1,0 +1,47 @@
+# Review only. Branch-specific experimental x64 ABI proof; do not publish.
+name: Blood experimental Windows native CLI gate
+"on":
+  push:
+    branches: ["blood/dashboard-csv-preflight"]
+    paths: ["blood/**", "tools/blood/**", ".github/workflows/blood-experiment-windows.yml"]
+permissions:
+  contents: read
+jobs:
+  observed-web-cli:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            version: "0.0.24"
+            regression: "false"
+          - runner: windows-11-arm
+            version: "0.0.24"
+            regression: "false"
+    steps:
+      - name: Preserve exact source bytes on disposable runner
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Actual generic fixture then extracted project known-answer
+        shell: pwsh
+        env:
+          WEB_KIND: dashboard
+          BLOOD_VERSION: ${{ matrix.version }}
+          BLOOD_REGRESSION: ${{ matrix.regression }}
+          HOST_LABEL: ${{ matrix.runner }}
+        run: |
+          $scratch = Join-Path $env:RUNNER_TEMP ("blood-web-" + [Guid]::NewGuid().ToString("N").Substring(0,8))
+          $argv = @("-Kind",$env:WEB_KIND,"-Version",$env:BLOOD_VERSION,"-HostLabel",$env:HOST_LABEL,"-Scratch",$scratch,"-Checkout",$env:GITHUB_WORKSPACE)
+          if ($env:BLOOD_REGRESSION -eq "true") { $argv += "-RegressionOnly" }
+          & pwsh -NoProfile -File .\tools\blood\web\run-web-hosted.ps1 @argv
+          exit $LASTEXITCODE

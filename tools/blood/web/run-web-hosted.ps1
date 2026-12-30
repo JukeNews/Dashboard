@@ -1,0 +1,88 @@
+# Review-only Windows runner. No publish, upload, default ref or installer.
+param(
+  [Parameter(Mandatory=$true)][ValidateSet('tracker','dashboard')][string]$Kind,
+  [Parameter(Mandatory=$true)][ValidateSet('0.0.23','0.0.24')][string]$Version,
+  [Parameter(Mandatory=$true)][ValidateSet('windows-2025','windows-11-arm')][string]$HostLabel,
+  [Parameter(Mandatory=$true)][string]$Scratch,
+  [Parameter(Mandatory=$true)][string]$Checkout,
+  [switch]$RegressionOnly
+)
+$ErrorActionPreference = 'Stop'
+if ($Kind -eq 'dashboard' -and ($Version -ne '0.0.24' -or $RegressionOnly)) { throw 'Dashboard .24 primary only' }
+if ($Kind -eq 'tracker' -and (($Version -eq '0.0.24') -ne [bool]$RegressionOnly)) { throw 'Tracker .24 regression-only; preserve .23 primary' }
+$Base = Split-Path -Parent $PSScriptRoot
+$Kit = Join-Path $Base 'windows'
+$Shared = Join-Path $Base 'components'
+$Profile = if ($Version -eq '0.0.23') { 'tagged-023-baseline' } else { 'new-024-candidate' }
+if (Test-Path -LiteralPath $Scratch) { throw 'Use fresh private scratch' }
+# Refuse changed reviewed helper sources before the generic toolchain download/launch.
+$HelperPins = @{
+  'windows/UPSTREAM-MIT.txt' = 'b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021'
+  'windows/example/run-hosted.ps1' = 'c80dee8fe07f9cca6f76030e22c14af4dac907734bdb6400bf055d6daf53789b'
+  'windows/oracle.py' = '83ac24ca5707c01b046f84c32e767373f2335b7502d0935263a324185456e89e'
+  'windows/pe_probe.py' = 'd7be789fff9b3d47cc5b3a2ec03e93c7d070e69f0137e1fa888ee918247dd953'
+  'windows/pins-windows.json' = '0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a'
+  'windows/source/main.blood' = '31df6f196d6970a090e615985ad39e8c14d481df32aef06b387fc89d091929c6'
+  'windows/source/package.blood' = '13046fdb93d1eeb4d29a362445b2c40aae987d219a5d427c0caad7f15fddf4e2'
+  'windows/stage_archive.py' = 'c75ba1f6cd11c2289af0c4dcf1ba6ad1ebe89a56c54ee340159e3ee6c7c69533'
+  'windows/win_observe.py' = '6fae5cfa6be645d4a861e4e8e0f5facfab04aa3e162d0222633b0d3d3ce28bbc'
+  'windows/windows_gate.py' = 'b37590d0563714ea515fad3a7afd0d536c5955e5c53495d6a89dc787becbec76'
+  'components/pack_source.py' = 'e6f3c17dfd8d899b8ae87784994bb8a56481e91931d238a3a263628f1548854a'
+  'components/run_windows_component.py' = '0e2511e439790b0a81ff9b2d01459a80ca8e56491b90491b6857651780fee5c8'
+  'components/source_profiles.json' = '0bd97c0b6c9a8c257ff907039a2ea5fa23527b3ce0b8638ac89678a5cd9f73b7'
+  'components/windows_component_gate.py' = '30ac7cd875f71f25acf3abab19710df4920975d9c47a381c7bf12fc9d8dbc3d9'
+  'components/windows_component_hooks.py' = 'f77fd8a60ffec95d46b12069e6adf142b1f194fdff3ffc9bf5b91ee842475bad'
+  'web/run_web_windows.py' = '8793193cf6cda3f9c9b44d84842e8289541eb9b0ae1350cc0cbef19cca199972'
+  'web/web_source_profiles.json' = '86df2b1a4af427b692e03a3917eed24b3b214d67fa01196f3ac2f2f9ddddcaa9'
+  'web/project_windows_smoke.py' = 'd0d48c5ca39a2f46d6036e7d4b2f1fd26d2e275e847342aaf15aee0b579170c2'
+}
+if ($Kind -eq 'dashboard') { $HelperPins['web/win_observe-stdin-proposed.py'] = '1db0544d525df2062f84e1e84fe0b580588a1b22720738af5395be6ca3149aae'; }
+foreach ($Rel in $HelperPins.Keys) {
+  $File = Join-Path $Base $Rel
+  $Item = Get-Item -LiteralPath $File -Force
+  if ($Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $File).Hash.ToLowerInvariant() -ne $HelperPins[$Rel]) {
+    throw 'Reviewed helper pin mismatch; HOLD'
+  }
+}
+# Separate first-stage real compiler fixture; a successful process is mandatory.
+& pwsh -NoProfile -File (Join-Path $Kit 'example\run-hosted.ps1') -Profile $Profile -HostLabel $HostLabel -Scratch $Scratch
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$Proof = Join-Path $Scratch 'proof'
+$Archive = Join-Path $Scratch "blood-$Version-windows-x86_64.zip"
+if (!(Test-Path -LiteralPath (Join-Path $Proof 'receipt.json'))) { throw 'Actual generic fixture receipt missing' }
+# Reinitialize exactly the reviewed x64 SDK on this distinct product runner.
+$VsWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (!(Test-Path -LiteralPath $VsWhere)) { throw 'Microsoft C++ build tools missing; HOLD' }
+$VS = (& $VsWhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+if (!$VS) { throw 'Visual Studio x64 target SDK missing; HOLD' }
+$DevCmd = Join-Path $VS 'Common7\Tools\VsDevCmd.bat'
+$HostArch = if ($HostLabel -eq 'windows-11-arm') { 'arm64' } else { 'x64' }
+$Setup = 'call "{0}" -no_logo -arch=x64 -host_arch={1} >nul && set' -f $DevCmd,$HostArch
+$Lines = & $env:ComSpec /d /c $Setup
+if ($LASTEXITCODE -ne 0) { throw 'x64 target environment initialization failed; HOLD' }
+$Allowed = 'PATH','INCLUDE','LIB','LIBPATH','VSINSTALLDIR','VCINSTALLDIR','VCToolsInstallDir','WindowsSdkDir','WindowsSDKVersion','UniversalCRTSdkDir','UCRTVersion','VSCMD_ARG_TGT_ARCH'
+foreach ($Line in $Lines) {
+  if ($Line -match '^([^=]+)=(.*)$' -and $Allowed -contains $Matches[1]) {
+    [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process')
+  }
+}
+if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') { throw 'Wrong SDK target' }
+$Clang = Get-Command clang.exe -CommandType Application -ErrorAction Stop
+Get-Command lld-link.exe -CommandType Application -ErrorAction Stop | Out-Null
+$env:BLOOD_CC = $Clang.Source
+$Python = Get-Command python.exe -CommandType Application -ErrorAction Stop
+& $Python.Source -c 'import sys; assert sys.version_info >= (3,12)'
+if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 x64 required' }
+$Output = Join-Path $Scratch 'web-product'
+$Argv = @((Join-Path $PSScriptRoot 'run_web_windows.py'), '--kind',$Kind,'--version',$Version,'--host',$HostLabel,'--checkout',$Checkout,'--foundation',$Kit,'--shared',$Shared,'--generic-proof',$Proof,'--archive',$Archive,'--out',$Output)
+if ($RegressionOnly) { $Argv += '--regression-only' }
+& $Python.Source @Argv
+$Status = $LASTEXITCODE
+$Receipt = Join-Path $Output 'receipt.json'
+if ($env:GITHUB_STEP_SUMMARY -and (Test-Path -LiteralPath $Receipt)) {
+  Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '### Experimental native CLI Windows proof (not full app/release certification)'
+  Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '~~~json'
+  Get-Content -LiteralPath $Receipt | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+  Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '~~~'
+}
+exit $Status

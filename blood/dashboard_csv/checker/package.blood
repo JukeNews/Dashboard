@@ -1,0 +1,8 @@
+Package {
+ name: "dashboard_csv"
+ version: "0.1.0"
+ src: "."
+ entry: "dashboard_csv.main"
+ caps: [.Stdio, .Process, .Env]
+ deps: [Dep { name: "csv", caps: [] }]
+}

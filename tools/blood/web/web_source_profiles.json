@@ -1,0 +1,54 @@
+{
+  "dashboard": {
+    "base": "5797e535ee7a8f6a3acfa8c0b03af598e28faf72",
+    "branch": "blood/dashboard-csv-preflight",
+    "entry": "dashboard_csv.main",
+    "fixture": "blood/qa/dashboard_csv/csv_fixtures.json",
+    "process_cases": 690,
+    "repo": "JukeNews/Dashboard",
+    "source": "blood/dashboard_csv",
+    "source_fixture_sha256": {
+      "blood/dashboard_csv/README.md": "8c1f30739920ee83d9017731edda6145034c4931f6058abb6fe5b0d4ff8efad8",
+      "blood/dashboard_csv/checker/lib.blood": "dd7ceb5776c9a8b15b96dbbf25a4a0684d96ec983914724f7dccb3615a3c2583",
+      "blood/dashboard_csv/checker/main.blood": "ec67c3fbf6bc3085f796ed1a703c9eefa78d0b784c0a39e74fde3d7f30aba2b1",
+      "blood/dashboard_csv/checker/package.blood": "7a40e53011a74fb50d5dad2cb2bf035e1c8bb9bfc686a9c208f4f6fc6a0d5ac2",
+      "blood/dashboard_csv/vendor/csv/LICENSE": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+      "blood/dashboard_csv/vendor/csv/count.blood": "1e90ec907baf73c643b199f378d49ae553faf3adba0d4fc184f458f550499d59",
+      "blood/dashboard_csv/vendor/csv/csv.blood": "b86950f9ac89ffc368f481607ea2e11b8f5eeb4477b25ce0d19688e67f6372cf",
+      "blood/dashboard_csv/vendor/csv/escape.blood": "bf390faf0cfa50be2419655ca3a1201a338ae83aefb6f7d702a9b8ee28d00787",
+      "blood/dashboard_csv/vendor/csv/grammar.blood": "f04fe8cc29a060060f68908560cae19743c772abb8e7de9ecef58e7f36d4a039",
+      "blood/dashboard_csv/vendor/csv/mode.blood": "1d8308792bd745381f52e87c9cf79ca917fcbd89eaf1112694148fda31a19562",
+      "blood/dashboard_csv/vendor/csv/package.blood": "9c00ba950e370a67c54778a5f411f8c1cc107ce1d358e62156cdbb5165f2dd0a",
+      "blood/dashboard_csv/vendor/csv/simd.blood": "2120bc69df431cbadb52f80fecceaa74b6c38e75e4e07718fd6c222255e40a8c",
+      "blood/dashboard_csv/vendor/csv/stream.blood": "43403b479ed649404221511f7dd9c88b0949260c2983d2acfea6956f81285180",
+      "blood/dashboard_csv/workspace.blood": "ad74c002495ff6f47b22dc777fa498a4f8bac4d49c2e87fedf8f72672c77d8b9",
+      "blood/qa/dashboard_csv/csv_fixtures.json": "4cc51388521f514b7ba10694750cab2a44a7cea05170c004cb41e370481eaf45"
+    },
+    "tests": 3,
+    "versions": [
+      "0.0.24"
+    ]
+  },
+  "tracker": {
+    "base": "98cf6bfbe95a84f498a2b1899a4fb39255fb8b31",
+    "branch": "blood/moon-core-candidate",
+    "entry": "moon_phase.main",
+    "fixture": "blood/qa/moon_core/known-cli.json",
+    "process_cases": 462,
+    "repo": "JukeNews/Personal-Tracker",
+    "source": "blood/moon_core",
+    "source_fixture_sha256": {
+      "blood/moon_core/.gitignore": "7c2be148cbf660cee0e773edccd1d5c73b77f50e29336d78b57488151bd76534",
+      "blood/moon_core/README.md": "4f3f417a38ec7370ea60ede6039c49e93ba5fc5d19993df2e76c7112d870e665",
+      "blood/moon_core/lib.blood": "76f9fd2ebecfe66a80bb55adf52054e56d700e4d1bbfb8fdcd0c245b1854551c",
+      "blood/moon_core/main.blood": "bdbbebef489fb9c0e890b7ad022bc7669d7042d68d406f8a66040756e14ce2b3",
+      "blood/moon_core/package.blood": "48effac47698cdc24e010adf81891aefade115710177a7c8f684009b3e3187d9",
+      "blood/qa/moon_core/known-cli.json": "ae0c89dabf533f6bb43d3078527eb763839551049d924205602015d234e00586"
+    },
+    "tests": 14,
+    "versions": [
+      "0.0.23",
+      "0.0.24"
+    ]
+  }
+}
