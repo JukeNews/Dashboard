@@ -22,7 +22,8 @@
       "blood/dashboard_csv/vendor/csv/simd.blood": "2120bc69df431cbadb52f80fecceaa74b6c38e75e4e07718fd6c222255e40a8c",
       "blood/dashboard_csv/vendor/csv/stream.blood": "43403b479ed649404221511f7dd9c88b0949260c2983d2acfea6956f81285180",
       "blood/dashboard_csv/workspace.blood": "ad74c002495ff6f47b22dc777fa498a4f8bac4d49c2e87fedf8f72672c77d8b9",
-      "blood/qa/dashboard_csv/csv_fixtures.json": "4cc51388521f514b7ba10694750cab2a44a7cea05170c004cb41e370481eaf45"
+      "blood/qa/dashboard_csv/csv_fixtures.json": "4cc51388521f514b7ba10694750cab2a44a7cea05170c004cb41e370481eaf45",
+      "blood/qa/dashboard_csv/vendor_028.py": "0ab1ddee9d5119a21da0884e43d946668beb93edb6fbf384b5b4c790a4b68162"
     },
     "tests": 3,
     "versions": [

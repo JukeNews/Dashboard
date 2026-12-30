@@ -33,8 +33,8 @@ $HelperPins = @{
   'components/source_profiles.json' = '0bd97c0b6c9a8c257ff907039a2ea5fa23527b3ce0b8638ac89678a5cd9f73b7'
   'components/windows_component_gate.py' = '30ac7cd875f71f25acf3abab19710df4920975d9c47a381c7bf12fc9d8dbc3d9'
   'components/windows_component_hooks.py' = 'f77fd8a60ffec95d46b12069e6adf142b1f194fdff3ffc9bf5b91ee842475bad'
-  'web/run_web_windows.py' = 'cb623b1155dfe6e2d8d8ca11d349fc8dedba8fc6023aecb0c005113aa78ed66a'
-  'web/web_source_profiles.json' = '26a155225a31b36a5474aa54d71ed904df630d26f8bec1da6bc34e9ae3339d01'
+  'web/run_web_windows.py' = '5e15fb7e283f223b4643af9a034439b7bc2177f743330104e5c716f00e9c4187'
+  'web/web_source_profiles.json' = '9c406c27ece6ff9fa870bad79730cd8a2d791616b9588339b830f789b09a6afe'
   'web/project_windows_smoke.py' = '929cbd30575c4f614d1603ffd8a77634663ef89547fc7d7e92a8e58cb55031d5'
 }
 if ($Kind -eq 'dashboard') { $HelperPins['web/win_observe-stdin-proposed.py'] = '1db0544d525df2062f84e1e84fe0b580588a1b22720738af5395be6ca3149aae'; }

@@ -66,6 +66,10 @@ def main():
             source=w/'project';source.mkdir()
             for rel in expected:
                 dst=source/Path(rel).relative_to(m['source']);dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/rel,dst)
+            if a.version=='0.0.28' and m['kind']=='dashboard':
+                import runpy
+                vendor=runpy.run_path(str(HERE/'vendor_028.py'))['apply_to_build_copy'](source)
+                require(len(vendor)==8,'incomplete pinned .28 CSV vendor')
             exe=build(source,m['entry'],m['tests'])
             n=0;aggregate=hashlib.sha256()
             for args,data,rc,out,err in cases(HERE,m['kind']):

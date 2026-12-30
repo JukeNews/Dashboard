@@ -8,7 +8,7 @@ from pathlib import Path,PurePosixPath
 X64=0x8664;ARM64=0xAA64
 HOSTS={'windows-2025':X64,'windows-11-arm':ARM64}
 GENERIC={'0.0.23':('tagged-023-baseline','xeno-r1-023'),'0.0.24':('new-024-candidate','genome-oracle-024'),'0.0.28':('migration-028',None)}
-PROFILES_SHA='26a155225a31b36a5474aa54d71ed904df630d26f8bec1da6bc34e9ae3339d01'
+PROFILES_SHA='9c406c27ece6ff9fa870bad79730cd8a2d791616b9588339b830f789b09a6afe'
 R3_SHA='929cbd30575c4f614d1603ffd8a77634663ef89547fc7d7e92a8e58cb55031d5'
 STDIN_SHA='1db0544d525df2062f84e1e84fe0b580588a1b22720738af5395be6ca3149aae'
 R5_PINS={'run_windows_component.py':'787b15ec6c5ade58165b4570c18db1a1eeb9600f25176a1c5d94ab0cf3a15dca','windows_component_gate.py':'30ac7cd875f71f25acf3abab19710df4920975d9c47a381c7bf12fc9d8dbc3d9','windows_component_hooks.py':'f77fd8a60ffec95d46b12069e6adf142b1f194fdff3ffc9bf5b91ee842475bad','pack_source.py':'e6f3c17dfd8d899b8ae87784994bb8a56481e91931d238a3a263628f1548854a','source_profiles.json':'0bd97c0b6c9a8c257ff907039a2ea5fa23527b3ce0b8638ac89678a5cd9f73b7'}
@@ -206,6 +206,15 @@ def run(a,report,save):
     (wlogs/'execute.stdout').write_bytes(so);(wlogs/'execute.stderr').write_bytes(se)
     report['fresh_witness']={'actual_image_matches':True,'process_executed':True,'architecture':obs['architecture'],'image_sha256':wi['sha256'],'normalized_stdout_sha256':sha(r5.normalize(so))}
     project=out/'project';product=create_project(project,p,sources);env=r5.build_env(rt,out/'product-profile',Path(cc).resolve())
+    if a.kind=='dashboard' and a.version=='0.0.28':
+        import runpy
+        rel='blood/qa/dashboard_csv/vendor_028.py'
+        need(file_sha(root/rel)==p['source_fixture_sha256'][rel] and (root/rel).read_bytes()==sources[rel],'migration source pin differs')
+        upgraded=runpy.run_path(str(root/rel))['apply_to_build_copy'](project)
+        need(len(upgraded)==8 and set(upgraded).issubset(product),'unrecognized .28 vendor members')
+        product.update(upgraded)
+        report['effective_vendor_source_sha256']={n:sha(b) for n,b in sorted(upgraded.items())}
+        print('Dashboard .28 vendor: all eight upstream Git blobs verified in private build copy',flush=True)
     fixture_root=out/'fixture';fixture_path=stage_fixture(fixture_root,p,sources,a.kind)
     logs=out/'compiler-logs';logs.mkdir();built=project/'build-product.exe';report['compiler_cases']=[];save()
     stages=[('check',['check'],'check'),('frozen',['--frozen','check'],'check')]
