@@ -1,0 +1,117 @@
+name: Isolated public Tracker Moon CLI (not Dashboard app CI)
+"on":
+  push:
+    branches: ["verify/tracker-moon-windows"]
+    paths: ["tracker-validation/**", ".github/workflows/isolated-tracker-windows.yml"]
+permissions:
+  contents: read
+env:
+  VALIDATED_TRACKER_TREE: "05afd40148809081af75a2a7d4edc94be1f06ee3"
+jobs:
+  isolated-windows:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            version: "0.0.23"
+            regression: "false"
+          - runner: windows-11-arm
+            version: "0.0.23"
+            regression: "false"
+          - runner: windows-2025
+            version: "0.0.24"
+            regression: "true"
+          - runner: windows-11-arm
+            version: "0.0.24"
+            regression: "true"
+          - runner: windows-2025
+            version: "0.0.28"
+            regression: "true"
+          - runner: windows-11-arm
+            version: "0.0.28"
+            regression: "true"
+    steps:
+      - name: Preserve exact source bytes on disposable runner
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Verify control and combine exact public Tracker base and reviewed source
+        run: python tracker-validation/stage.py
+      - name: Actual generic fixture then extracted project known-answer
+        shell: pwsh
+        env:
+          WEB_KIND: tracker
+          BLOOD_VERSION: ${{ matrix.version }}
+          BLOOD_REGRESSION: ${{ matrix.regression }}
+          HOST_LABEL: ${{ matrix.runner }}
+        run: |
+          $scratch = Join-Path $env:RUNNER_TEMP ("blood-web-" + [Guid]::NewGuid().ToString("N").Substring(0,8))
+          $argv = @("-Kind",$env:WEB_KIND,"-Version",$env:BLOOD_VERSION,"-HostLabel",$env:HOST_LABEL,"-Scratch",$scratch,"-Checkout",(Join-Path $env:RUNNER_TEMP "blood-tracker-source"))
+          if ($env:BLOOD_REGRESSION -eq "true") { $argv += "-RegressionOnly" }
+          $entry = Join-Path $env:RUNNER_TEMP 'blood-tracker-source\tools\blood\web\run-web-hosted.ps1'
+          & pwsh -NoProfile -File $entry @argv
+          exit $LASTEXITCODE
+  isolated-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "0.0.23"
+            profile: primary
+          - version: "0.0.24"
+            profile: regression-only
+          - version: "0.0.28"
+            profile: regression-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Verify control and combine exact public Tracker base and reviewed source
+        run: python tracker-validation/stage.py
+      - name: Provision signed distro toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-19 lld-19
+          clang-19 --version
+      - name: Verify official Blood archive and actual isolated native fixtures
+        shell: bash
+        env:
+          BLOOD_VERSION: ${{ matrix.version }}
+          BLOOD_PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          case "$BLOOD_VERSION" in
+            0.0.23) pin=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a ;;
+            0.0.24) pin=e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94 ;;
+            0.0.28) pin=6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b ;;
+            *) exit 2 ;;
+          esac
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          archive="$stage/blood.tar.gz"
+          curl --fail --silent --show-error --location "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/blood-$BLOOD_VERSION-linux-x86_64.tar.gz" --output "$archive"
+          printf '%s  %s\n' "$pin" "$archive" | sha256sum -c -
+          mkdir "$stage/compiler"
+          tar --extract --gzip --file "$archive" --directory "$stage/compiler" --no-same-owner
+          export PATH="/usr/lib/llvm-19/bin:$PATH"
+          export BLOOD_CC="/usr/lib/llvm-19/bin/clang"
+          args=()
+          if [ "$BLOOD_PROFILE" = regression-only ]; then args+=(--regression-only); fi
+          python "$RUNNER_TEMP/blood-tracker-source/blood/qa/moon_core/ci_native.py" --version "$BLOOD_VERSION" --archive "$archive" --compiler "$stage/compiler/blood" "${args[@]}"
