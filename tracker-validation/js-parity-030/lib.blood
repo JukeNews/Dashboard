@@ -1,0 +1,229 @@
+namespace moon_phase
+
+// Blood rewrite of the pure parts of js/weather/moon-phase.js (Personal Tracker):
+// synodic-month phase math, day/night fallback and EN/ES label localization.
+// The SVG pixel renderer stays in JavaScript (DOM/SVG output).
+
+pub const SYNODIC_DAYS: f64 = 29.530588853
+// Date.UTC(2000, 0, 6, 18, 14) - the reference new moon used by the web app.
+pub const REFERENCE_NEW_MOON_MS: i64 = 947182440000
+
+@derive(Copy)
+pub struct Phase {
+    age_days: f64,
+    fraction: f64,
+    label: u64,
+}
+
+// JS Math.round on this nonnegative range is ties-up. Blood .30 round
+// compares the truncated fractional part, avoiding a premature +0.5 rounding.
+fn phase_index(fraction: f64) -> u64 {
+    (std.f64.round(fraction * 8.0).to_i64() % 8).to_u64()
+}
+
+/// Same result as `moonPhase(new Date(ms))` in js/weather/moon-phase.js.
+pub fn phase_at(ms: i64) -> Phase {
+    // JavaScript Date math is binary64; convert before subtraction.
+    let days = (ms.to_f64() - REFERENCE_NEW_MOON_MS.to_f64()) / 86400000.0
+    // Deliberately keep BOTH remainders and the intervening addition.
+    // Do not replace with the quotient/floor product or rem_euclid.
+    let age = ((days % SYNODIC_DAYS) + SYNODIC_DAYS) % SYNODIC_DAYS
+    let fraction = age / SYNODIC_DAYS
+    Phase { age_days: age, fraction: fraction, label: phase_index(fraction) }
+}
+
+pub fn is_night_at_location(is_day: Option<i64>, hour: i64) -> bool {
+    match is_day {
+        .Some(v) => {
+            if v == 0 { true } else if v == 1 { false } else { hour < 6 || hour >= 19 }
+        },
+        .None => hour < 6 || hour >= 19,
+    }
+}
+
+pub fn label_en(label: u64) -> str {
+    match label {
+        0 => "New moon",
+        1 => "Waxing crescent",
+        2 => "First quarter",
+        3 => "Waxing gibbous",
+        4 => "Full moon",
+        5 => "Waning gibbous",
+        6 => "Last quarter",
+        _ => "Waning crescent",
+    }
+}
+
+pub fn label_es(label: u64) -> str {
+    match label {
+        0 => "Luna nueva",
+        1 => "Luna creciente",
+        2 => "Cuarto creciente",
+        3 => "Luna gibosa creciente",
+        4 => "Luna llena",
+        5 => "Luna gibosa menguante",
+        6 => "Cuarto menguante",
+        _ => "Luna menguante",
+    }
+}
+
+pub fn localized_label(label: u64, language: str) -> str {
+    if language == "es" { label_es(label) } else { label_en(label) }
+}
+
+/// Approximate illuminated fraction: (1 - cos(2*pi*fraction)) / 2, as in environment.js.
+pub fn illumination(fraction: f64) -> f64 {
+    (1.0 - std.f64.cos(0.0 + fraction * 6.283185307179586)) / 2.0
+}
+
+priv fn close(a: f64, b: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    ad < 1e-6
+}
+
+test "reference new moon is New moon at age 0" {
+    let p = phase_at(REFERENCE_NEW_MOON_MS)
+    assert close(p.age_days, 0.0)
+    assert close(p.fraction, 0.0)
+    assert p.label == 0
+    assert label_en(p.label) == "New moon"
+}
+
+test "one synodic month later is New moon again" {
+    let month = (SYNODIC_DAYS * 86400000.0).to_i64()
+    let p = phase_at(REFERENCE_NEW_MOON_MS + month)
+    assert p.label == 0
+    assert close(p.fraction, 0.0) || close(p.fraction, 1.0)
+}
+
+test "half a month is Full moon" {
+    let half = (SYNODIC_DAYS * 86400000.0 / 2.0).to_i64()
+    let p = phase_at(REFERENCE_NEW_MOON_MS + half)
+    assert p.label == 4
+    assert label_en(p.label) == "Full moon"
+    assert label_es(p.label) == "Luna llena"
+    assert close(illumination(p.fraction), 1.0)
+}
+
+test "quarter phases" {
+    let quarter = (SYNODIC_DAYS * 86400000.0 / 4.0).to_i64()
+    let first = phase_at(REFERENCE_NEW_MOON_MS + quarter)
+    assert first.label == 2
+    let third = phase_at(REFERENCE_NEW_MOON_MS + quarter * 3)
+    assert third.label == 6
+}
+
+test "waxing gibbous localizes to Spanish (journal-language test)" {
+    assert localized_label(3, "es") == "Luna gibosa creciente"
+    assert localized_label(3, "en") == "Waxing gibbous"
+    assert localized_label(3, "fr") == "Waxing gibbous"
+}
+
+test "all eight labels exist in both languages" {
+    assert label_en(0) == "New moon"
+    assert label_en(1) == "Waxing crescent"
+    assert label_en(2) == "First quarter"
+    assert label_en(3) == "Waxing gibbous"
+    assert label_en(4) == "Full moon"
+    assert label_en(5) == "Waning gibbous"
+    assert label_en(6) == "Last quarter"
+    assert label_en(7) == "Waning crescent"
+    assert label_es(0) == "Luna nueva"
+    assert label_es(1) == "Luna creciente"
+    assert label_es(2) == "Cuarto creciente"
+    assert label_es(4) == "Luna llena"
+    assert label_es(6) == "Cuarto menguante"
+    assert label_es(7) == "Luna menguante"
+}
+
+test "dates before the reference stay inside one synodic month" {
+    let p = phase_at(REFERENCE_NEW_MOON_MS - 5 * 86400000)
+    assert p.age_days >= 0.0
+    assert p.age_days < SYNODIC_DAYS
+    assert p.fraction >= 0.0 && p.fraction < 1.0
+}
+
+test "known date 2026-11-21 matches JS" {
+    let nov = phase_at(1795262400000) // 2026-11-21T12:00:00Z
+    assert nov.label == 3
+    assert close(nov.fraction, 0.392298)
+    assert close(illumination(nov.fraction), 0.889817)
+}
+
+test "known date 2026-12-25 matches JS" {
+    let dec = phase_at(1798200000000) // 2026-12-25T12:00:00Z
+    assert dec.label == 4
+    assert close(dec.fraction, 0.543646)
+    assert close(illumination(dec.fraction), 0.981316)
+}
+
+test "known date before the reference matches JS" {
+    let jan = phase_at(REFERENCE_NEW_MOON_MS - 5 * 86400000)
+    assert jan.label == 7
+    assert close(jan.fraction, 0.830684)
+}
+
+test "night fallback: weather current wins, otherwise 19:00-05:59" {
+    assert is_night_at_location(Option.Some(0), 12)
+    assert !is_night_at_location(Option.Some(1), 23)
+    assert is_night_at_location(Option.None, 5)
+    assert !is_night_at_location(Option.None, 6)
+    assert !is_night_at_location(Option.None, 18)
+    assert is_night_at_location(Option.None, 19)
+}
+
+test "JS binary64 negative epoch phase boundary and neighboring milliseconds" {
+    let a = phase_at(-1465366265290i64)
+    assert a.age_days.to_bits() == 0x4029d6da158b0234u64
+    assert a.fraction.to_bits() == 0x3fdbffffff2887f3u64
+    assert a.label == 3
+    let b = phase_at(-1465366265289i64)
+    assert b.age_days.to_bits() == 0x4029d6da15ee6a34u64
+    assert b.fraction.to_bits() == 0x3fdbffffff943ff7u64
+    assert b.label == 3
+    let c = phase_at(-1465366265288i64)
+    assert c.age_days.to_bits() == 0x4029d6da1651da34u64
+    assert c.fraction.to_bits() == 0x3fdc0000000000a6u64
+    assert c.label == 4
+    let d = phase_at(-1465366265287i64)
+    assert d.age_days.to_bits() == 0x4029d6da16b54234u64
+    assert d.fraction.to_bits() == 0x3fdc0000006bb8abu64
+    assert d.label == 4
+    let e = phase_at(-1465366265286i64)
+    assert e.age_days.to_bits() == 0x4029d6da1718aa34u64
+    assert e.fraction.to_bits() == 0x3fdc000000d770afu64
+    assert e.label == 4
+    assert localized_label(c.label, "en") == "Full moon"
+    assert localized_label(c.label, "es") == "Luna llena"
+}
+
+test "JS phase label rounding distinguishes the last number below half" {
+    assert phase_index(0.06249999999999999) == 0
+    assert phase_index(0.0625) == 1
+    assert phase_index(0.9375) == 0
+}
+
+test "JS Date endpoints and zero match exact binary64 phases" {
+    let a = phase_at(-8640000000000000i64)
+    assert a.age_days.to_bits() == 0x4030bbc2475e2bbfu64
+    assert a.fraction.to_bits() == 0x3fe221f9db6a73dfu64
+    assert a.label == 5
+    let b = phase_at(0i64)
+    assert b.age_days.to_bits() == 0x40369e8c7b892b84u64
+    assert b.fraction.to_bits() == 0x3fe882c451006a08u64
+    assert b.label == 6
+    let c = phase_at(8640000000000000i64)
+    assert c.age_days.to_bits() == 0x403c8156afd92749u64
+    assert c.fraction.to_bits() == 0x3feee38ec6be73edu64
+    assert c.label == 0
+}
+
+test "unknown integer weather flags use the JS hour fallback" {
+    assert is_night_at_location(Option.Some(2), 23)
+    assert !is_night_at_location(Option.Some(2), 12)
+    assert is_night_at_location(Option.Some(-1), 5)
+    assert !is_night_at_location(Option.Some(-1), 6)
+    assert !is_night_at_location(Option.Some(99), 18)
+    assert is_night_at_location(Option.Some(99), 19)
+}
